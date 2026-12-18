@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My linn 🎆</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #05050d;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      color: #f3eaf0;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    .title-overlay {
+      position: fixed;
+      top: clamp(20px, 5vh, 48px);
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+      animation: fadeInTitle 1.8s ease forwards;
+    }
+
+    .title-overlay h1 {
+      font-size: clamp(2.8rem, 8.5vw, 5.2rem);
+      font-weight: 300;
+      letter-spacing: 0.16em;
+      color: rgba(248, 240, 246, 0.92);
+      text-shadow:
+        0 0 24px rgba(178, 120, 255, 0.35),
+        0 2px 12px rgba(0, 0, 0, 0.7);
+      line-height: 1;
+    }
+
+    @keyframes fadeInTitle {
+      from { opacity: 0; transform: translate(-50%, -12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+
+    .top-controls {
+      position: fixed;
+      top: clamp(18px, 3.5vh, 32px);
+      right: clamp(16px, 3vw, 32px);
+      z-index: 30;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .letter-toggle {
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(12, 10, 24, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: rgba(245, 236, 242, 0.9);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.02rem;
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.35s ease;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .letter-toggle:hover,
+    .letter-toggle.active {
+      border-color: rgba(235, 165, 200, 0.55);
+      background: rgba(26, 18, 42, 0.78);
+      transform: translateY(-1px);
+    }
+
+    .sky-hint {
+      position: fixed;
+      bottom: clamp(12px, 2.5vh, 22px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      pointer-events: none;
+      font-size: clamp(0.85rem, 2.2vw, 1rem);
+      font-weight: 300;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(235, 225, 240, 0.52);
+      text-align: center;
+      white-space: nowrap;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      animation: pulseHint 4s ease-in-out infinite;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 0.75; }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(5, 4, 12, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .letter-card {
+      width: 100%;
+      max-width: 620px;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: clamp(26px, 5vw, 44px) clamp(22px, 5vw, 42px);
+      border-radius: 18px;
+      background: linear-gradient(160deg, rgba(16, 12, 30, 0.88) 0%, rgba(10, 7, 18, 0.92) 100%);
+      border: 1px solid rgba(215, 165, 200, 0.25);
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.7),
+        inset 0 0 40px rgba(130, 80, 180, 0.08);
+      transform: translateY(18px) scale(0.97);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      text-align: center;
+    }
+
+    .modal-backdrop.open .letter-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .letter-card p {
+      font-size: clamp(1.08rem, 2.4vw, 1.3rem);
+      font-weight: 300;
+      font-style: italic;
+      line-height: 1.75;
+      color: #efe4eb;
+      margin-bottom: 1.3em;
+      white-space: pre-line;
+    }
+
+    .letter-card p:last-of-type {
+      margin-bottom: 0;
+    }
+
+    .close-btn {
+      margin-top: 26px;
+      padding: 8px 26px;
+      border-radius: 999px;
+      border: 1px solid rgba(215, 165, 200, 0.4);
+      background: rgba(166, 28, 72, 0.16);
+      color: #f6ecf2;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 0.98rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .close-btn:hover {
+      background: rgba(166, 28, 72, 0.35);
+      transform: translateY(-1px);
+    }
+
+    .letter-card::-webkit-scrollbar {
+      width: 5px;
+    }
+    .letter-card::-webkit-scrollbar-thumb {
+      background: rgba(215, 165, 200, 0.25);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- Audio de fondo: coloca tu archivo en la misma carpeta (ej. ./bg-music.mp3) -->
+  <audio id="bgAudio" src="./bg-music.mp3" loop preload="auto"></audio>
+
+  <div class="title-overlay">
+    <h1>My linn</h1>
+  </div>
+
+  <div class="top-controls">
+    <button class="letter-toggle" id="audioToggleBtn" type="button" aria-pressed="false">Música: Off</button>
+    <button class="letter-toggle" id="openLetterBtn" type="button">Leer carta</button>
+  </div>
+
+  <div class="sky-hint">Toca el cielo para lanzar fuegos artificiales</div>
+
+  <div class="modal-backdrop" id="letterModal" role="dialog" aria-modal="true" aria-label="Carta para My linn">
+    <div class="letter-card">
+      <p>Mi bien, mi tormento, mi única trinchera:
+si supieras cuánto me desarma escribirte desde esta distancia
+donde todo me sobra menos tu nombre.
+Te entrego mis días, mis victorias sin brillo,
+el último aliento de un pecho que solo sabe rendirse a tus pies;
+no me queda orgullo que no haya puesto ya sobre tu mesa.</p>
+
+      <p>Que me digan que soy imprudente por amarte así,
+sin reservas ni murallas, como quien apuesta el reino entero
+a una sola carta que tiembla entre los dedos.
+Me aferro a cada línea tuya como a un puente en medio del invierno,
+porque fuera de tu órbita no hay imperio, ni gloria, ni suelo firme:
+solo un frío que me deshace antes de que caiga la noche.</p>
+
+      <p>Ven, aunque sea a cobrarme esta locura;
+no me dejes solo frente al silencio de tus horas,
+pues si algún día llegaras a faltarme,
+no perdería una batalla: perdería el mundo, la razón y el último latido.</p>
+
+      <button class="close-btn" id="closeLetterBtn" type="button">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('scene');
+    const ctx = canvas.getContext('2d');
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    let stars = [];
+    let buildings = [];
+    let rockets = [];
+    let particles = [];
+
+    let rimLight = {
+      r: 180,
+      g: 120,
+      b: 255,
+      intensity: 0
+    };
+
+    const palettes = [
+      { r: 255, g: 214, b: 120 },
+      { r: 255, g: 78,  b: 112 },
+      { r: 192, g: 122, b: 255 },
+      { r: 96,  g: 224, b: 255 },
+      { r: 255, g: 148, b: 198 }
+    ];
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      generateStars();
+      generateCity();
+    }
+
+    function generateStars() {
+      stars = [];
+      const count = Math.floor((width * height) / 7500);
+      for (let i = 0; i < count; i++) {
+        stars.push({
+          x: Math.random() * width,
+          y: Math.random() * (height * 0.62),
+          radius: Math.random() * 1.4 + 0.3,
+          baseAlpha: Math.random() * 0.65 + 0.25,
+          speed: Math.random() * 0.025 + 0.008,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function generateCity() {
+      buildings = [];
+      const horizonY = height * 0.64;
+      let x = -10;
+      while (x < width + 40) {
+        const bw = Math.random() * 44 + 22;
+        const bh = Math.random() * (height * 0.16) + 28;
+        const windows = [];
+
+        const cols = Math.floor(bw / 9);
+        const rows = Math.floor(bh / 11);
+        for (let r = 1; r < rows; r++) {
+          for (let c = 1; c < cols; c++) {
+            if (Math.random() < 0.26) {
+              const isWarm = Math.random() < 0.65;
+              windows.push({
+                ox: c * 8 - 1,
+                oy: r * 10 - 2,
+                color: isWarm ? 'rgba(255, 210, 145, 0.45)' : 'rgba(155, 205, 255, 0.35)'
+              });
+            }
+          }
+        }
+
+        buildings.push({
+          x,
+          y: horizonY - bh,
+          w: bw,
+          h: bh,
+          windows
+        });
+        x += bw - (Math.random() < 0.3 ? 6 : -3);
+      }
+    }
+
+    class Rocket {
+      constructor(targetX, targetY) {
+        this.x = targetX + (Math.random() - 0.5) * 40;
+        this.y = height * 0.64;
+        this.targetX = targetX;
+        this.targetY = Math.min(targetY, height * 0.52);
+        const color = palettes[Math.floor(Math.random() * palettes.length)];
+        this.color = color;
+
+        const flightTime = 42 + Math.random() * 18;
+        this.vx = (this.targetX - this.x) / flightTime;
+        this.vy = (this.targetY - this.y) / flightTime - 0.5 * 0.03 * flightTime;
+        this.trail = [];
+        this.exploded = false;
+      }
+
+      update() {
+        this.trail.push({ x: this.x, y: this.y });
+        if (this.trail.length > 10) this.trail.shift();
+
+        this.vy += 0.03;
+        this.x += this.vx;
+        this.y += this.vy;
+
+        if (this.vy >= 0 || this.y <= this.targetY) {
+          this.explode();
+          this.exploded = true;
+        }
+      }
+
+      explode() {
+        const count = 65 + Math.floor(Math.random() * 45);
+        const power = 2.6 + Math.random() * 2.2;
+
+        rimLight.r = this.color.r;
+        rimLight.g = this.color.g;
+        rimLight.b = this.color.b;
+        rimLight.intensity = Math.min(1, rimLight.intensity + 0.85);
+
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.08;
+          const speed = power * (0.45 + Math.random() * 0.72);
+          particles.push(new Particle(this.x, this.y, angle, speed, this.color));
+        }
+
+        for (let i = 0; i < 16; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 1.3;
+          particles.push(new Particle(this.x, this.y, angle, speed, { r: 255, g: 245, b: 230 }));
+        }
+      }
+
+      draw() {
+        for (let i = 0; i < this.trail.length; i++) {
+          const t = this.trail[i];
+          const alpha = (i / this.trail.length) * 0.6;
+          ctx.fillStyle = `rgba(${this.color.r}, ${this.color.g}, ${this.color.b}, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#fff8ee';
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    class Particle {
+      constructor(x, y, angle, speed, color) {
+        this.x = x;
+        this.y = y;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        this.color = color;
+        this.alpha = 1;
+        this.decay = 0.011 + Math.random() * 0.012;
+        this.gravity = 0.032;
+        this.friction = 0.975;
+        this.trail = [];
+        this.size = 1.6 + Math.random() * 1.4;
+      }
+
+      update() {
+        this.trail.push({ x: this.x, y: this.y });
+        if (this.trail.length > 6) this.trail.shift();
+
+        this.vx *= this.friction;
+        this.vy *= this.friction;
+        this.vy += this.gravity;
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= this.decay;
+      }
+
+      draw() {
+        if (this.alpha <= 0) return;
+
+        for (let i = 0; i < this.trail.length; i++) {
+          const pt = this.trail[i];
+          const a = (i / this.trail.length) * this.alpha * 0.55;
+          ctx.fillStyle = `rgba(${this.color.r}, ${this.color.g}, ${this.color.b}, ${a})`;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, this.size * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = `rgba(${this.color.r}, ${this.color.g}, ${this.color.b}, ${this.alpha})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function launchFirework(x, y) {
+      rockets.push(new Rocket(x, y));
+    }
+
+    function drawSkyAndMoon(time) {
+      const grad = ctx.createLinearGradient(0, 0, 0, height * 0.68);
+      grad.addColorStop(0, '#070614');
+      grad.addColorStop(0.45, '#130e2b');
+      grad.addColorStop(0.82, '#21153b');
+      grad.addColorStop(1, '#2b183a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height * 0.68);
+
+      if (rimLight.intensity > 0.02) {
+        const glowGrad = ctx.createRadialGradient(
+          width * 0.5, height * 0.28, 10,
+          width * 0.5, height * 0.28, width * 0.55
+        );
+        glowGrad.addColorStop(0, `rgba(${rimLight.r}, ${rimLight.g}, ${rimLight.b}, ${rimLight.intensity * 0.14})`);
+        glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glowGrad;
+        ctx.fillRect(0, 0, width, height * 0.68);
+      }
+
+      for (const s of stars) {
+        const alpha = s.baseAlpha + Math.sin(time * s.speed + s.phase) * 0.22;
+        ctx.fillStyle = `rgba(240, 238, 255, ${Math.max(0.1, alpha)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const moonX = width * 0.2;
+      const moonY = height * 0.18;
+      const moonR = Math.min(width, height) * 0.042;
+
+      const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.2, moonX, moonY, moonR * 3.4);
+      moonGlow.addColorStop(0, 'rgba(245, 238, 255, 0.28)');
+      moonGlow.addColorStop(1, 'rgba(245, 238, 255, 0)');
+      ctx.fillStyle = moonGlow;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR * 3.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.fillStyle = '#f4eefc';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0e0b20';
+      ctx.beginPath();
+      ctx.arc(moonX + moonR * 0.38, moonY - moonR * 0.14, moonR * 0.92, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCityAndWater() {
+      const horizonY = height * 0.64;
+
+      for (const b of buildings) {
+        ctx.fillStyle = '#090714';
+        ctx.fillRect(b.x, b.y, b.w, b.h + 4);
+
+        for (const win of b.windows) {
+          ctx.fillStyle = win.color;
+          ctx.fillRect(b.x + win.ox, b.y + win.oy, 3.2, 4.5);
+        }
+      }
+
+      const waterGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+      waterGrad.addColorStop(0, '#120d26');
+      waterGrad.addColorStop(0.5, '#080614');
+      waterGrad.addColorStop(1, '#040309');
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, horizonY, width, height - horizonY);
+
+      for (const p of particles) {
+        if (p.alpha <= 0.1 || p.y >= horizonY) continue;
+        const ry = horizonY + (horizonY - p.y) * 0.42;
+        if (ry < height) {
+          ctx.fillStyle = `rgba(${p.color.r}, ${p.color.g}, ${p.color.b}, ${p.alpha * 0.2})`;
+          ctx.fillRect(p.x - 4, ry, 8, 2);
+        }
+      }
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+      ctx.fillRect(0, horizonY, width, 1.5);
+    }
+
+    function drawLedgeAndCharacters() {
+      const ledgeY = height * 0.80;
+      const cx = width * 0.5;
+      const scale = Math.min(Math.max(width / 900, 0.72), 1.15);
+
+      ctx.fillStyle = '#05040a';
+      ctx.fillRect(0, ledgeY, width, height - ledgeY);
+
+      const rimColor = `rgba(${rimLight.r}, ${rimLight.g}, ${rimLight.b}, ${0.15 + rimLight.intensity * 0.55})`;
+      ctx.fillStyle = rimColor;
+      ctx.fillRect(0, ledgeY, width, 2);
+
+      ctx.save();
+      ctx.translate(cx, ledgeY);
+      ctx.scale(scale, scale);
+
+      const silColor = '#040308';
+      const strokeRim = `rgba(${rimLight.r}, ${rimLight.g}, ${rimLight.b}, ${0.22 + rimLight.intensity * 0.65})`;
+
+      // DENJI
+      ctx.save();
+      ctx.translate(-34, 0);
+
+      ctx.fillStyle = silColor;
+      ctx.fillRect(-14, -2, 13, 38);
+      ctx.fillRect(2, -2, 13, 35);
+
+      ctx.beginPath();
+      ctx.moveTo(-22, 2);
+      ctx.lineTo(-18, -56);
+      ctx.lineTo(14, -54);
+      ctx.lineTo(18, 2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-16, -46);
+      ctx.lineTo(-28, -2);
+      ctx.lineTo(-18, 0);
+      ctx.lineTo(-8, -36);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(-2, -74, 15, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-17, -76);
+      ctx.lineTo(-26, -84);
+      ctx.lineTo(-14, -84);
+      ctx.lineTo(-18, -96);
+      ctx.lineTo(-6, -88);
+      ctx.lineTo(-1, -100);
+      ctx.lineTo(5, -88);
+      ctx.lineTo(15, -94);
+      ctx.lineTo(11, -80);
+      ctx.lineTo(18, -74);
+      ctx.lineTo(9, -69);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = strokeRim;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-24, -83);
+      ctx.lineTo(-16, -93);
+      ctx.lineTo(-1, -99);
+      ctx.lineTo(13, -92);
+      ctx.stroke();
+      ctx.restore();
+
+      // REZE
+      ctx.save();
+      ctx.translate(22, 0);
+
+      ctx.fillStyle = silColor;
+      ctx.fillRect(-11, -2, 11, 34);
+      ctx.fillRect(3, -2, 11, 32);
+
+      ctx.beginPath();
+      ctx.moveTo(-16, 2);
+      ctx.lineTo(-14, -48);
+      ctx.lineTo(12, -46);
+      ctx.lineTo(16, 2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillRect(-6, -58, 9, 12);
+
+      ctx.beginPath();
+      ctx.arc(-3, -70, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-16, -66);
+      ctx.quadraticCurveTo(-18, -86, -2, -85);
+      ctx.quadraticCurveTo(13, -84, 12, -62);
+      ctx.lineTo(5, -56);
+      ctx.lineTo(-13, -58);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(13, -74, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(15, -72);
+      ctx.lineTo(24, -64);
+      ctx.lineTo(18, -62);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = strokeRim;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(-3, -70, 14.5, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(13, -74, 8.2, Math.PI * 1.3, Math.PI * 0.2);
+      ctx.stroke();
+
+      ctx.restore();
+      ctx.restore();
+    }
+
+    let lastAutoFire = 0;
+
+    function animate(time) {
+      drawSkyAndMoon(time);
+
+      if (time - lastAutoFire > 2200) {
+        const tx = width * (0.18 + Math.random() * 0.64);
+        const ty = height * (0.14 + Math.random() * 0.26);
+        launchFirework(tx, ty);
+        lastAutoFire = time;
+      }
+
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        rockets[i].update();
+        rockets[i].draw();
+        if (rockets[i].exploded) rockets.splice(i, 1);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update();
+        particles[i].draw();
+        if (particles[i].alpha <= 0) particles.splice(i, 1);
+      }
+
+      rimLight.intensity = Math.max(0, rimLight.intensity - 0.014);
+
+      drawCityAndWater();
+      drawLedgeAndCharacters();
+
+      requestAnimationFrame(animate);
+    }
+
+    // Audio de fondo con arranque seguro en el primer gesto del usuario
+    const bgAudio = document.getElementById('bgAudio');
+    const audioToggleBtn = document.getElementById('audioToggleBtn');
+    let audioStartedOnce = false;
+    let manualMuted = false;
+    bgAudio.volume = 0.55;
+
+    function syncAudioUI(isPlaying) {
+      audioToggleBtn.textContent = isPlaying ? 'Música: On' : 'Música: Off';
+      audioToggleBtn.setAttribute('aria-pressed', String(isPlaying));
+      audioToggleBtn.classList.toggle('active', isPlaying);
+    }
+
+    async function tryStartAudio() {
+      if (manualMuted) return;
+      try {
+        await bgAudio.play();
+        audioStartedOnce = true;
+        syncAudioUI(true);
+      } catch (_) {
+        syncAudioUI(false);
+      }
+    }
+
+    audioToggleBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (bgAudio.paused) {
+        manualMuted = false;
+        await tryStartAudio();
+      } else {
+        manualMuted = true;
+        bgAudio.pause();
+        syncAudioUI(false);
+      }
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!audioStartedOnce && !manualMuted) {
+        tryStartAudio();
+      }
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      if (y < height * 0.72) {
+        launchFirework(x, y);
+      }
+    });
+
+    const openLetterBtn = document.getElementById('openLetterBtn');
+    const closeLetterBtn = document.getElementById('closeLetterBtn');
+    const letterModal = document.getElementById('letterModal');
+
+    function openModal() {
+      letterModal.classList.add('open');
+      if (!audioStartedOnce && !manualMuted) {
+        tryStartAudio();
+      }
+    }
+
+    function closeModal() {
+      letterModal.classList.remove('open');
+    }
+
+    openLetterBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openModal();
+    });
+
+    closeLetterBtn.addEventListener('click', closeModal);
+
+    letterModal.addEventListener('click', (e) => {
+      if (e.target === letterModal) closeModal();
+    });
+
+    window.addEventListener('resize', resize);
+
+    window.onload = function () {
+      resize();
+      setTimeout(() => launchFirework(width * 0.5, height * 0.24), 450);
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
